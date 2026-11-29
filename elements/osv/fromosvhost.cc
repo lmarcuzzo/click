@@ -1,0 +1,12 @@
+/*
+ * fromosvhost.{cc,hh} -- element captures packets sent by the OSv stack
+ *
+ * Copyright (c) 2026 Leonardo Marcuzzo
+ * Distributed under the terms of the Click LICENSE file.
+ */
+#include <click/config.h>
+#include "fromosvhost.hh"
+CLICK_DECLS
+CLICK_ENDDECLS
+ELEMENT_REQUIRES(userlevel osv OSvPort)
+EXPORT_ELEMENT(FromOSvHost)

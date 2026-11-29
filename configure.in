@@ -570,7 +570,7 @@ ELEMENTS_ARG_ENABLE(test, [include regression test elements], yes)
 ELEMENTS_ARG_ENABLE(threads, [include thread management elements], yes)
 ELEMENTS_ARG_ENABLE(wifi, [include wifi elements and support], NO)
 ELEMENTS_ARG_ENABLE(osv, [include OSv unikernel elements (needs OSV_SDK)], NO, [
-    if test -z "$OSV_SDK" -o ! -f "$OSV_SDK/include/osv/app.hh"; then
+    if test -z "$OSV_SDK" -o ! -f "$OSV_SDK/modules/click/include/osvnet.h"; then
         AC_MSG_ERROR([
 =========================================
 
@@ -579,7 +579,7 @@ ELEMENTS_ARG_ENABLE(osv, [include OSv unikernel elements (needs OSV_SDK)], NO, [
 =========================================])
     fi
     AC_DEFINE([HAVE_OSV], [1], [Define if Click runs on the OSv unikernel.])
-    OSV_INCLUDES="-I$OSV_SDK -I$OSV_SDK/arch/x64 -I$OSV_SDK/arch/common -I$OSV_SDK/include -I$OSV_SDK/bsd/sys -I$OSV_SDK/bsd -I$OSV_SDK/bsd/x64"
+    OSV_INCLUDES="-I$OSV_SDK/modules/click/include"
 ])
 AC_SUBST(OSV_SDK)
 AC_SUBST(OSV_INCLUDES)

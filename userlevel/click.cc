@@ -60,6 +60,9 @@
 #include <click/handlercall.hh>
 #include "elements/standard/quitwatcher.hh"
 #include "elements/userlevel/controlsocket.hh"
+#if HAVE_OSV
+# include <osvnet.h>
+#endif
 CLICK_USING_DECLS
 
 #define HELP_OPT                300
@@ -177,6 +180,17 @@ stop_signal_handler(int sig)
     else
         click_router->set_runcount(Router::STOP_RUNCOUNT);
 }
+
+#if HAVE_OSV
+// OSv has no signals between applications: the click_plugin "stop" request
+// calls osv::application::request_termination(), which lands here.
+static void
+stop_osv_termination()
+{
+    if (running && click_router)
+        click_router->set_runcount(Router::STOP_RUNCOUNT);
+}
+#endif
 
 #if HAVE_EXECINFO_H
 static void
@@ -518,6 +532,9 @@ main(int argc, char **argv)
 {
   click_static_initialize();
   errh = ErrorHandler::default_handler();
+#if HAVE_OSV
+  osvnet_on_termination(stop_osv_termination);
+#endif
 
   // read command line arguments
   Clp_Parser *clp =
