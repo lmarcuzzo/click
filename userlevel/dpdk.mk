@@ -28,6 +28,9 @@ _LDLIBS-y += -L$(RTE_SDK_BIN)/lib
 
 #_LDLIBS-y += -Wl,--whole-archive
 
+# Toolchains that pass --as-needed by default (e.g. Ubuntu) drop libintel_dpdk,
+# because it comes before the object files on the link line. Force it to be kept.
+_LDLIBS-$(CONFIG_RTE_BUILD_COMBINE_LIBS)    += -Wl,--no-as-needed
 _LDLIBS-$(CONFIG_RTE_BUILD_COMBINE_LIBS)    += -lintel_dpdk
 
 #_LDLIBS-y += $(EXECENV_LDLIBS)
