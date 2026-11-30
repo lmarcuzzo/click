@@ -80,6 +80,7 @@ class OSvCaptureElement : public OSvPortElement { public:
     std::atomic<bool> _armed;
     unsigned _burst;
     unsigned _qsize;
+    uint32_t _poll_us;      // receive polling window (FromOSvDevice POLL), 0 = off
     bool _promisc;
     bool _active;
     bool _timestamp;

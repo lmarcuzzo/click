@@ -111,7 +111,7 @@ OSvPortElement::add_port_handlers()
 
 OSvCaptureElement::OSvCaptureElement(enum osvnet_queue q)
     : _queue(q), _task(this), _efd(-1), _armed(false), _burst(32), _qsize(1024),
-      _promisc(false), _active(true), _timestamp(false), _capturing(false)
+      _poll_us(0), _promisc(false), _active(true), _timestamp(false), _capturing(false)
 {
 }
 
@@ -125,8 +125,11 @@ OSvCaptureElement::configure(Vector<String> &conf, ErrorHandler *errh)
         .read("PROMISC", _promisc)
         .read("ACTIVE", _active)
         .read("TIMESTAMP", _timestamp)
+        .read("POLL", _poll_us)
         .complete() < 0)
         return -1;
+    if (_poll_us && _queue != OSVNET_DEVICE_RX)
+        return errh->error("POLL is only for FromOSvDevice");
     if (_burst == 0)
         return errh->error("BURST must be positive");
     return 0;
@@ -151,6 +154,8 @@ OSvCaptureElement::initialize(ErrorHandler *errh)
         else if (r < 0)
             return errh->error("%s: cannot capture: %s", _devname.c_str(), strerror(-r));
         _capturing = true;
+        if (_poll_us && osvnet_set_rx_poll(_port, _poll_us) < 0)
+            return errh->error("%s: driver does not support POLL", _devname.c_str());
         _task.reschedule();   // router thread, safe
     }
     return 0;
@@ -160,6 +165,8 @@ void
 OSvCaptureElement::cleanup(CleanupStage)
 {
     if (_port) {
+        if (_poll_us)
+            osvnet_set_rx_poll(_port, 0);
         if (_capturing)
             osvnet_capture_stop(_port, _queue);
         if (_promisc && _queue == OSVNET_DEVICE_RX)

@@ -6,7 +6,7 @@ CLICK_DECLS
 /*
 =c
 
-FromOSvDevice(DEVNAME [, I<keywords> BURST, QUEUE_SIZE, PROMISC, ACTIVE, TIMESTAMP])
+FromOSvDevice(DEVNAME [, I<keywords> BURST, QUEUE_SIZE, PROMISC, ACTIVE, TIMESTAMP, POLL])
 
 =s netdevices
 
@@ -27,6 +27,13 @@ Keyword arguments:
 =item BURST
 
 Maximum number of packets emitted per task run.  Default is 32.
+
+=item POLL
+
+Integer, microseconds.  Receive polling window of the interface: after its
+receive ring empties, the driver keeps checking it for this long before it
+sleeps on interrupts.  Fewer interrupts and VM exits under load; the CPU is
+given back when traffic stops.  Default is 0 (off).
 
 =item QUEUE_SIZE
 
