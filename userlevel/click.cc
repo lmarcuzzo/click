@@ -534,6 +534,11 @@ main(int argc, char **argv)
   errh = ErrorHandler::default_handler();
 #if HAVE_OSV
   osvnet_on_termination(stop_osv_termination);
+  // The click_plugin REST API serves Click's error output from a file
+  // (/click_plugin/log); it passes the file name in CLICK_LOG_FILE.
+  if (const char *log = getenv("CLICK_LOG_FILE"))
+    if (!freopen(log, "w", stderr))
+      perror(log);
 #endif
 
   // read command line arguments
