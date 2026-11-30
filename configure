@@ -877,7 +877,8 @@ CPP
 CXX
 CXXFLAGS
 CCC
-CXXCPP'
+CXXCPP
+OSV_SDK'
 
 
 # Initialize some variables set by options.
@@ -1583,6 +1584,7 @@ Some influential environment variables:
   CXX         C++ compiler command
   CXXFLAGS    C++ compiler flags
   CXXCPP      C++ preprocessor
+  OSV_SDK     OSv source tree, for --enable-osv
 
 Use these variables to override the choices made by `configure' or to help
 it to find libraries and programs with nonstandard names/locations.
