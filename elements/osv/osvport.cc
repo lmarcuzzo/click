@@ -299,9 +299,20 @@ bool
 OSvSendElement::send(Packet *p)
 {
     int r;
-    if (_target == DEVICE)
-        r = osvnet_device_tx(_port, p->data(), p->length());
-    else
+    if (_target == DEVICE) {
+        r = -EOPNOTSUPP;
+        // Zero-copy: a frame from FromOSvDevice/FromOSvHost whose buffer
+        // Click did not replace or share goes back to the driver as the same
+        // mbuf.  Its buffer then belongs to the driver: detach it from p.
+        if (OSvCaptureElement::is_capture_frame(p) && !p->shared()) {
+            r = osvnet_device_tx_frame(_port, p->destructor_argument(),
+                                       p->data(), p->length());
+            if (r != -EOPNOTSUPP)
+                p->reset_buffer();
+        }
+        if (r == -EOPNOTSUPP)
+            r = osvnet_device_tx(_port, p->data(), p->length());
+    } else
         r = osvnet_host_rx(_port, p->data(), p->length());
     if (r == 0) {
         _count++;

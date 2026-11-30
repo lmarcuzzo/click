@@ -58,6 +58,12 @@ class OSvCaptureElement : public OSvPortElement { public:
     bool run_task(Task *);
     void selected(int fd, int mask);
 
+    // True if p's buffer is still the frame this element received (an
+    // osvnet cookie as destructor argument), so it can be sent zero-copy.
+    static bool is_capture_frame(const Packet *p) {
+        return p->buffer_destructor() == free_frame;
+    }
+
   private:
 
     static void notify(void *arg);
