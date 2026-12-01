@@ -111,7 +111,7 @@ OSvPortElement::add_port_handlers()
 
 OSvCaptureElement::OSvCaptureElement(enum osvnet_queue q)
     : _queue(q), _task(this), _efd(-1), _armed(false), _burst(32), _qsize(1024),
-      _poll_us(0), _promisc(false), _active(true), _timestamp(false), _capturing(false)
+      _poll_us(0), _promisc(false), _active(true), _timestamp(false), _capturing(false), _poll_set(false), _promisc_set(false)
 {
 }
 
@@ -140,8 +140,8 @@ OSvCaptureElement::initialize(ErrorHandler *errh)
 {
     if (open_port(errh) < 0)
         return -1;
-    if (_promisc && _queue == OSVNET_DEVICE_RX)
-        osvnet_set_promisc(_port, 1);
+    if (_promisc && _queue == OSVNET_DEVICE_RX && osvnet_set_promisc(_port, 1) == 0)
+        _promisc_set = true;
     ScheduleInfo::initialize_task(this, &_task, false, errh);
     if (_active) {
         _efd = eventfd(0, EFD_NONBLOCK);
@@ -154,8 +154,11 @@ OSvCaptureElement::initialize(ErrorHandler *errh)
         else if (r < 0)
             return errh->error("%s: cannot capture: %s", _devname.c_str(), strerror(-r));
         _capturing = true;
-        if (_poll_us && osvnet_set_rx_poll(_port, _poll_us) < 0)
-            return errh->error("%s: driver does not support POLL", _devname.c_str());
+        if (_poll_us) {
+            if (osvnet_set_rx_poll(_port, _poll_us) < 0)
+                return errh->error("%s: driver does not support POLL", _devname.c_str());
+            _poll_set = true;
+        }
         _task.reschedule();   // router thread, safe
     }
     return 0;
@@ -165,15 +168,18 @@ void
 OSvCaptureElement::cleanup(CleanupStage)
 {
     if (_port) {
-        if (_poll_us)
+        // Undo only what this element did: a router that failed to start
+        // (e.g. a hot reconfiguration whose capture got EBUSY) must not
+        // switch off the running router's polling or promiscuous mode.
+        if (_poll_set)
             osvnet_set_rx_poll(_port, 0);
         if (_capturing)
             osvnet_capture_stop(_port, _queue);
-        if (_promisc && _queue == OSVNET_DEVICE_RX)
+        if (_promisc_set)
             osvnet_set_promisc(_port, 0);
         close_port();
     }
-    _capturing = false;
+    _capturing = _poll_set = _promisc_set = false;
     if (_efd >= 0) {
         remove_select(_efd, SELECT_READ);
         close(_efd);
@@ -306,6 +312,7 @@ bool
 OSvSendElement::send(Packet *p)
 {
     int r;
+    uint32_t len = p->length();   // p is emptied (reset_buffer) on zero-copy
     if (_target == DEVICE) {
         r = -EOPNOTSUPP;
         // Zero-copy: a frame from FromOSvDevice/FromOSvHost whose buffer
@@ -323,7 +330,7 @@ OSvSendElement::send(Packet *p)
         r = osvnet_host_rx(_port, p->data(), p->length());
     if (r == 0) {
         _count++;
-        _bytes += p->length();
+        _bytes += len;
     } else
         _errors++;
     p->kill();

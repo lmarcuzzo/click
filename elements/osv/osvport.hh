@@ -85,6 +85,8 @@ class OSvCaptureElement : public OSvPortElement { public:
     bool _active;
     bool _timestamp;
     bool _capturing;
+    bool _poll_set;         // this element set the polling window (undo in cleanup)
+    bool _promisc_set;      // this element switched promiscuous mode on
 
 };
 
